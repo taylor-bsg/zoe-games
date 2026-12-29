@@ -94,6 +94,9 @@ NN-skill/             one folder per game: SPEC.md, index.html, game.js
 - **Games can share data.** Zoe Writes (`03-writing`) uses Zoe Spells'
   word lists (`02-spelling/words-*.js`) and reads its saved `unlocked` and
   `missed`. Changing those changes Zoe Writes too.
+- **Zoe Divides (`04-division`) is a copy of Zoe Multiplies**
+  (`01-times-table`), not shared code. When a rule or fix in one should
+  apply to the other, change both, and ask if it isn't clear.
 - **Keep `shared/` APIs backward-compatible.** Additions are fine. If
   something must change, update and recheck every game.
 - **The site is public:** no personal details about Zoe (last name, photos,

@@ -631,7 +631,7 @@ explain seeing none; the main page shows the version.)
 - **Saved data:** under `zoe-games:store`: `hatched`, the ids of the
   squishies whose eggs Zoe has hatched. Coins are under `zoe-games:coins`:
   - `earned`: source → coins. The sources are `01-times-table`,
-    `02-spelling`, `03-writing`, and `head start`.
+    `02-spelling`, `03-writing`, `04-division`, and `head start`.
   - `spent`: one `{ item, price, at }` per purchase. Hatching an egg is one
     too, with the item `hatch:` plus the squishy's id (e.g. `hatch:sprout`).
     A squishy counts as hatched if either list has it.
