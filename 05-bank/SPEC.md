@@ -10,19 +10,41 @@ sheet is left out, because no sheet's link may be in this repo:
 Answers to questions asked before building (2026-12-30):
 
 - **Reaching the sheet:** through a small Google script that a grown-up sets
-  up once, for every kid's sheet. Google doesn't let a web page write to a
-  sheet with only the sheet's link, even when anyone with the link can edit.
-  So the settings panel takes two links: the sheet's and the script's. The
-  other choice was signing in to Google on each device, about every hour.
+  up. Google doesn't let a web page write to a sheet with only the sheet's
+  link, even when anyone with the link can edit. The other choice was signing
+  in to Google on each device, about every hour. (See Changes for how the
+  script is limited to one sheet.)
 - **Spending more than she has:** allowed. The balance goes below zero, as in
   the sheet, which then shows "Spending balance is negative".
-- **Kids:** each device remembers one bank. Devices with the same sheet link
-  share it, and another kid's device gets that kid's sheet.
+- **Kids:** each device remembers one bank. Devices with the same bank link
+  share it, and another kid's device gets the link for that kid's sheet.
+
+## Changes
+
+Asked by the user, verbatim (2026-12-30), on hearing that the first version's
+script needed permission to edit all their Google Sheets:
+
+> That seems like a security issue? Isn't there another way to enable world writeability of the sheet?
+
+- "Anyone with the link can edit" works only in Google's own editor. From an
+  app, Google takes changes only with someone's permission. The closest thing
+  to a sheet anyone can write to is a Google Form that feeds one, but its
+  answers go to a tab of their own, not into the tracker's table.
+- So the script now belongs to the sheet and asks for that one sheet only
+  (`@OnlyCurrentDoc`). Each kid's sheet has its own script, and the script's
+  link is the bank link, the only one the app needs. Before, one script served
+  every sheet, and the app took the sheet's link too.
+- Google's guide to scripts that belong to a sheet says the call this one needs
+  (`getActiveSpreadsheet`) isn't available in a web app. People do use it there,
+  for example changedetection.io's Google Sheets tutorial (November 2026). If it
+  ever fails, the app says "The script isn't attached to a sheet". The fallback
+  is the first version's script, set up in a Google account that can open only
+  the trackers.
 
 ## The sheet
 
-It's a Google Sheet (an Excel file in Drive has to be saved as one first) with
-a "Money tracker" tab:
+It's a Google Sheet (an Excel file in Drive has to be saved as one first, or
+it can't have a script) with a "Money tracker" tab:
 
 - B1 is its title, and C3 the spending money: all of column F, plus the
   spending share of the weekly allowance so far.
@@ -49,19 +71,19 @@ its status at "Complete all 3 fields".
 - **Saving** adds a row after the last one that has anything in it, dated
   today. The new balance shows, a coin jumps out of the pig, and there's a
   "ching".
-- **⚙️ Settings,** for a grown-up: the two links, Connect, how to set up the
+- **⚙️ Settings,** for a grown-up: the bank link, Connect, how to set up the
   script (with a button that copies it), and "Forget this bank". Connect tries
-  the links and keeps them only if the sheet answers. The links are saved on
-  the device and nowhere else.
+  the link and keeps it only if the sheet answers. It's saved on the device and
+  nowhere else.
 - It uses real money, and has nothing to do with the coins from the games.
 
 ## Implementation notes
 
 - **Launcher tile:** 🏦 "Zoe's Bank", "See and spend your money!".
-- **The script** (`sheet-script.gs`) runs as the grown-up who deploys it, and
-  Google asks them to let it edit their sheets. Whoever calls it needs its
-  link and a sheet's id, and can only read B1 and C3 and add a purchase. The
-  sheet itself doesn't have to be shared with anyone.
+- **The script** (`sheet-script.gs`) runs as the grown-up who deploys it.
+  Whoever has its link can read B1 and C3 and add a purchase, and nothing else.
+  The sheet itself doesn't have to be shared with anyone. A copy of the sheet
+  comes with a copy of the script, which has to be deployed to get its own link.
 - **Changing the script:** the deployed copy doesn't follow this repo. Paste the
   new one over it, then Deploy → Manage deployments → Edit → New version, which
   keeps the same link. An old copy answers a request it doesn't know with
@@ -85,5 +107,5 @@ its status at "Complete all 3 fields".
   games, so she can write anything. The box and its buttons stay at the top,
   clear of the iPad's keyboard and the bar above it; in landscape the top bar
   makes way.
-- **Saved data:** under `zoe-games:05-bank`: `sheet` (the id in its link),
-  `script` (its link), and `title` and `cents`, the last answer.
+- **Saved data:** under `zoe-games:05-bank`: `link` (the bank link), and
+  `title` and `cents`, the last answer.

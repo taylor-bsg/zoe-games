@@ -42,15 +42,16 @@ freesound.org (CC0); every other sound is synthesized.
 
 Shows the spending money in a money tracker kept in Google Sheets, and adds
 purchases to it. This is real money, not the games' coins. Devices with the
-same sheet share a bank, and each kid can have a sheet of their own.
+same bank link share a bank, and each kid can have a sheet of their own.
 
-Setting it up takes a small Google script, once, for every kid's sheet. The
-steps and the script are in the app, under ⚙️ → "How to get a script link".
-Then, on each device, paste the sheet's link and the script's link into ⚙️ and
-tap Connect. The links stay on the device. Don't put them in this repo: anyone
-who has both can see the balance and add purchases.
+Setting it up takes a small Google script, added to each kid's sheet. The steps
+and the script are in the app, under ⚙️ → "How to get a bank link". Then, on
+each device, paste the bank link into ⚙️ and tap Connect. It stays on the
+device. Don't put it in this repo: anyone who has it can see the balance and
+add purchases.
 
-The script runs as whoever sets it up, so the sheet doesn't have to be shared.
+The script can reach only the sheet it belongs to, and runs as whoever sets it
+up, so the sheet doesn't have to be shared.
 
 ## Test locally
 

@@ -1,13 +1,13 @@
 // Zoe's Bank: shows the spending money in a Google Sheet and adds purchases
 // to it. See SPEC.md. The sheet holds everything. This page reaches it through
-// a small script a grown-up sets up in their Google account (sheet-script.gs),
-// because a sheet's link alone doesn't let a page write to the sheet. The
-// links to the sheet and the script are entered in the settings panel and
-// saved only on the device. Never put one in the repo.
+// a small script a grown-up adds to the sheet (sheet-script.gs), because a
+// sheet's link alone doesn't let a page write to the sheet. The script's link
+// is the bank link: it's entered in the settings panel and saved only on the
+// device. Never put one in the repo.
 
-import { createKeypad } from '../shared/keypad.js?v=0.10.0';
-import * as sound from '../shared/sound.js?v=0.10.0';
-import * as storage from '../shared/storage.js?v=0.10.0';
+import { createKeypad } from '../shared/keypad.js?v=0.10.1';
+import * as sound from '../shared/sound.js?v=0.10.1';
+import * as storage from '../shared/storage.js?v=0.10.1';
 
 const GAME_ID = '05-bank'; // the folder name; also the save key
 const PATIENCE = 30000; // ms to wait for an answer; Google's scripts can be slow to wake up
@@ -15,9 +15,9 @@ const SCREENS = ['money', 'how-much', 'what-for', 'settings'];
 const NO_ANSWER = 'Can’t reach the bank. Check the Wi-Fi, then try again.';
 const FORGET = 'Forget this bank';
 
-// sheet: the id in the sheet's link. script: the script's link. title and
-// cents: the sheet's last answer, shown next time until a new one comes.
-const saved = storage.load(GAME_ID, { sheet: '', script: '', title: '', cents: 0 });
+// link: the bank link. title and cents: the sheet's last answer, shown next
+// time until a new one comes.
+const saved = storage.load(GAME_ID, { link: '', title: '', cents: 0 });
 
 const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
@@ -44,7 +44,7 @@ function money(cents) {
 }
 
 function connected() {
-  return Boolean(saved.sheet && saved.script);
+  return Boolean(saved.link);
 }
 
 function show(name) {
@@ -68,12 +68,12 @@ function replay(element, kind) {
 
 // Sends a request to the script and gets its answer, or { ok: false } with no
 // error when there isn't one.
-function ask(script, request) {
+function ask(link, request) {
   const control = new AbortController();
   const timer = setTimeout(function () {
     control.abort();
   }, PATIENCE);
-  return fetch(script, {
+  return fetch(link, {
     method: 'POST',
     // Sent as a string, this counts as plain text, which a browser may send to
     // another site without checking first. Apps Script can't answer a check.
@@ -124,7 +124,7 @@ function refresh() {
   drawMoney();
   $('balance').classList.add('is-old');
   say('news', 'Checking…');
-  ask(saved.script, { action: 'look', sheet: saved.sheet }).then(function (answer) {
+  ask(saved.link, { action: 'look' }).then(function (answer) {
     if (mine !== latest) return;
     if (answer.ok) {
       remember(answer);
@@ -183,12 +183,12 @@ function savePurchase(event) {
   // same purchase keeps its id, so sending it again can't add it twice.
   if (!purchase || purchase.cents !== price || purchase.reason !== reason) {
     const id = Date.now().toString(36) + Math.random().toString(36).slice(2);
-    purchase = { action: 'spend', sheet: saved.sheet, id: id, cents: price, reason: reason };
+    purchase = { action: 'spend', id: id, cents: price, reason: reason };
   }
   latest += 1;
   $('reason').blur(); // puts the iPad's keyboard away
   setSaving(true);
-  ask(saved.script, purchase).then(function (answer) {
+  ask(saved.link, purchase).then(function (answer) {
     setSaving(false);
     if (!answer.ok) {
       say('reason-note', answer.error || NO_ANSWER, 'oops');
@@ -225,29 +225,22 @@ function giveUp() {
   if (purchase) refresh();
 }
 
-// The id in a Google Sheet's link, or '' if it isn't one.
-function sheetId(link) {
-  const match = /^https:\/\/docs\.google\.com\/spreadsheets\/(?:u\/\d+\/)?d\/([\w-]{20,})/.exec(link.trim());
-  return match ? match[1] : '';
-}
-
 // A script's Web app link, or '' if it isn't one. Drops the account number
 // (/u/1) that Google adds for people signed in to more than one account.
-function scriptLink(link) {
-  const match = /^https:\/\/script\.google\.com\/[\w.\/-]*s\/[\w-]+\/exec/.exec(link.trim());
+function bankLink(text) {
+  const match = /^https:\/\/script\.google\.com\/[\w.\/-]*s\/[\w-]+\/exec/.exec(text.trim());
   return match ? match[0].replace(/\/u\/\d+\//, '/') : '';
 }
 
 function openSettings() {
   if (saving) return;
-  $('sheet-link').value = saved.sheet ? 'https://docs.google.com/spreadsheets/d/' + saved.sheet + '/edit' : '';
-  $('script-link').value = saved.script;
+  $('bank-link').value = saved.link;
   $('forget-button').hidden = !connected();
   $('forget-button').textContent = FORGET;
   say('settings-note', '');
   show('settings');
   if ($('script-text').value) return;
-  fetch('sheet-script.gs?v=0.10.0').then(function (response) {
+  fetch('sheet-script.gs?v=0.10.1').then(function (response) {
     return response.text();
   }).then(function (text) {
     $('script-text').value = text;
@@ -257,44 +250,32 @@ function openSettings() {
   });
 }
 
-function refuse(field, text) {
-  say('settings-note', text, 'oops');
-  replay($(field), 'is-nudged');
-  $(field).focus();
-}
-
-// Tries the links, and keeps them only if the sheet answers.
+// Tries the link, and keeps it only if the sheet answers.
 function connect(event) {
   event.preventDefault();
-  const sheet = sheetId($('sheet-link').value);
-  const script = scriptLink($('script-link').value);
-  if (!sheet && /^\s*https:\/\/drive\.google\.com\//.test($('sheet-link').value)) {
-    refuse('sheet-link', 'That’s a link to a file in Google Drive. If it’s an Excel file, open it, ' +
-      'choose File → Save as Google Sheets, and use the new sheet’s link.');
-    return;
-  }
-  if (!sheet) {
-    refuse('sheet-link', 'Paste the sheet’s link. It starts with https://docs.google.com/spreadsheets/');
-    return;
-  }
-  if (!script) {
-    refuse('script-link', 'Paste the script’s Web app link. It starts with https://script.google.com/ ' +
-      'and ends in /exec.');
+  const text = $('bank-link').value;
+  const link = bankLink(text);
+  if (!link) {
+    const sheets = /^\s*https:\/\/(docs|drive)\.google\.com\//.test(text);
+    say('settings-note', sheets ? 'That’s the sheet’s own link. The bank link comes from a script you ' +
+      'add to the sheet. The steps are below.' : 'Paste the bank link. It starts with ' +
+      'https://script.google.com/ and ends in /exec.', 'oops');
+    if (sheets) $('steps').open = true;
+    replay($('bank-link'), 'is-nudged');
     return;
   }
   setConnecting(true);
   say('settings-note', '');
-  ask(script, { action: 'look', sheet: sheet }).then(function (answer) {
+  ask(link, { action: 'look' }).then(function (answer) {
     setConnecting(false);
     if (!answer.ok) {
-      say('settings-note', answer.error || 'No answer from the script. Check the Wi-Fi, the script ' +
-        'link, and that its “Who has access” is set to Anyone.', 'oops');
+      say('settings-note', answer.error || 'No answer from the bank. Check the Wi-Fi, the link, and ' +
+        'that the script’s “Who has access” is set to Anyone.', 'oops');
       return;
     }
     latest += 1;
     purchase = null;
-    saved.sheet = sheet;
-    saved.script = script;
+    saved.link = link;
     remember(answer);
     say('news', 'Connected!', 'good');
     showMoney();
@@ -337,8 +318,7 @@ function forget() {
   latest += 1;
   purchase = null;
   storage.clear(GAME_ID);
-  saved.sheet = '';
-  saved.script = '';
+  saved.link = '';
   saved.title = '';
   saved.cents = 0;
   say('news', '');

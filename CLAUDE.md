@@ -19,8 +19,9 @@ https://taylor-bsg.github.io/zoe-games/.
   script whose link a grown-up enters in its settings.
 - **No bank links in the repo:** never commit a sheet's link or id, or a
   script's link, not even in a spec, a test, or a commit message. They work
-  like passwords. They're entered on each device and saved only there. Before
-  committing, this must print nothing:
+  like passwords. A bank link is entered on each device and saved only there.
+  The script asks for one sheet only (`@OnlyCurrentDoc`), at the user's wish;
+  don't widen that. Before committing, this must print nothing:
   `git grep -nE '(spreadsheets|file)/d/[A-Za-z0-9_-]{20}|/macros/s/[A-Za-z0-9_-]{20}'`
 - **Hosting:** GitHub Pages serves the root of `main` at
   https://taylor-bsg.github.io/zoe-games/. The site lives under `/zoe-games/`,

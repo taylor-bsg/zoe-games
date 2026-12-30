@@ -12,7 +12,7 @@
   <link rel="manifest" href="../manifest.webmanifest">
   <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
   <link rel="icon" href="../icons/icon-192.png">
-  <link rel="stylesheet" href="../shared/base.css?v=0.10.0">
+  <link rel="stylesheet" href="../shared/base.css?v=0.10.1">
   <style>
     .bank-name {
       font-size: clamp(30px, 5.2vmin, 48px);
@@ -435,7 +435,8 @@
       padding-left: 1.4em;
     }
 
-    .settings li {
+    .settings li,
+    .settings details p {
       margin-bottom: 12px;
     }
 
@@ -539,13 +540,9 @@
       <form class="card" id="settings-form" novalidate>
         <h2>Settings</h2>
         <p>For a grown-up. This bank shows the spending money in a Google Sheet and adds purchases
-          to it. Both links stay on this device. Devices with the same sheet link share a bank.</p>
-        <label>Sheet link
-          <input class="field" id="sheet-link" type="url" autocomplete="off" autocapitalize="off"
-            autocorrect="off" spellcheck="false" placeholder="https://docs.google.com/spreadsheets/…">
-        </label>
-        <label>Script link
-          <input class="field" id="script-link" type="url" autocomplete="off" autocapitalize="off"
+          to it. Its link stays on this device. Devices with the same link share a bank.</p>
+        <label>Bank link
+          <input class="field" id="bank-link" type="url" autocomplete="off" autocapitalize="off"
             autocorrect="off" spellcheck="false" placeholder="https://script.google.com/macros/…/exec">
         </label>
         <p class="message" id="settings-note" role="status"></p>
@@ -554,34 +551,35 @@
           <button type="submit" class="btn btn-green" id="connect-button">Connect</button>
         </div>
         <details id="steps">
-          <summary>How to get a script link</summary>
+          <summary>How to get a bank link</summary>
+          <p>A sheet's link alone doesn't let an app write to the sheet, so you add a small script to
+            it. The script can reach that one sheet, and nothing else of yours.</p>
           <ol>
-            <li>On a computer, copy this script. Google needs it because a sheet's link alone doesn't
-              let an app write to the sheet.
+            <li>On a computer, copy this script.
               <textarea class="field script-text" id="script-text" readonly aria-label="The script"></textarea>
               <button type="button" class="btn btn-white" id="copy-button" disabled>Copy the script</button></li>
-            <li>Open <a href="https://script.google.com/home" target="_blank"
-              rel="noopener noreferrer">script.google.com</a> with a Google account that can edit the
-              sheet, and choose <b>New project</b>.</li>
+            <li>Open the sheet, and choose <b>Extensions</b>, then <b>Apps Script</b>. (An Excel file has
+              to be saved as a Google Sheet first.)</li>
             <li>Paste the script over everything in the editor, and save it.</li>
             <li>Choose <b>Deploy</b>, then <b>New deployment</b>. Next to “Select type”, tap the gear
               and choose <b>Web app</b>.</li>
             <li>Set “Execute as” to <b>Me</b> and “Who has access” to <b>Anyone</b> (not “Anyone with
               Google account”). Then choose <b>Deploy</b>.</li>
-            <li>Choose <b>Authorize access</b> and your account. Google may warn that it hasn't
-              verified the app. That's because it's your own. Choose <b>Advanced</b>, then
-              <b>Go to … (unsafe)</b>, and allow it to edit your sheets.</li>
-            <li>Copy the <b>Web app</b> link, which ends in <b>/exec</b>. That's the script link.</li>
+            <li>Choose <b>Authorize access</b> and your account. Google should ask about this one
+              sheet, not all your sheets. If it says it hasn't verified the app, that's because it's
+              your own: choose <b>Advanced</b>, then <b>Go to … (unsafe)</b>.</li>
+            <li>Copy the <b>Web app</b> link, which ends in <b>/exec</b>. That's the bank link.</li>
           </ol>
-          <p>One script works for every kid. For another kid, make a copy of the sheet, clear its
-            yellow cells, and use the copy's link with the same script link. The sheet itself can stay
-            private, because the script opens it as you.</p>
+          <p>Keep the bank link private. Whoever has it can see the balance and add purchases, but
+            nothing else. The sheet itself doesn't have to be shared.</p>
+          <p>For another kid, make a copy of the sheet, and the script comes with it. Clear the copy's
+            yellow cells, open its Apps Script, and start from step 4.</p>
         </details>
         <button type="button" class="btn forget" id="forget-button">Forget this bank</button>
       </form>
     </section>
   </div>
 
-  <script type="module" src="game.js?v=0.10.0"></script>
+  <script type="module" src="game.js?v=0.10.1"></script>
 </body>
 </html>
