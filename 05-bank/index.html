@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="theme-color" content="#4cc9f0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Zoe's Games">
+  <title>Zoe's Bank · Zoe's Games</title>
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+  <link rel="icon" href="../icons/icon-192.png">
+  <link rel="stylesheet" href="../shared/base.css?v=0.10.0">
+  <style>
+    .bank-name {
+      font-size: clamp(30px, 5.2vmin, 48px);
+      text-align: center;
+    }
+
+    .screen {
+      margin-top: 12px;
+    }
+
+    .message {
+      max-width: 100%;
+      min-height: 1.3em;
+      font-weight: 800;
+      word-break: break-word; /* a long word wraps instead of running off the card */
+    }
+
+    .message.good { color: var(--good); }
+    .message.oops { color: var(--oops); }
+
+    /* The money to spend, with the piggy bank beside it (above it in
+       portrait). */
+    .money-card {
+      width: 100%;
+      max-width: 980px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px 40px;
+    }
+
+    .money-text {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .money-title {
+      font-size: clamp(22px, 3.6vmin, 32px);
+      font-weight: 800;
+    }
+
+    /* --chars is how long the amount is, so a long one still fits. */
+    .money-amount {
+      font-size: min(20vmin, calc(118vmin / var(--chars, 6)));
+      font-weight: 900;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      transition: opacity 0.2s ease;
+    }
+
+    @media (orientation: landscape) {
+      .money-card {
+        flex-direction: row;
+      }
+
+      .money-amount {
+        font-size: min(18vmin, calc(112vmin / var(--chars, 6)));
+      }
+    }
+
+    .money-amount.is-negative {
+      color: var(--oops);
+    }
+
+    /* From last time, until the sheet answers. */
+    .money-amount.is-old {
+      opacity: 0.45;
+    }
+
+    .money-amount.is-new {
+      animation: pop 0.5s ease;
+    }
+
+    .money-label {
+      font-size: clamp(24px, 4vmin, 36px);
+    }
+
+    .money-text .message {
+      margin-top: 10px;
+      font-size: clamp(20px, 3.2vmin, 28px);
+    }
+
+    .pig {
+      flex: none;
+      width: min(46vmin, 380px, 26vh);
+      height: auto;
+      overflow: visible;
+    }
+
+    @media (orientation: landscape) {
+      .pig {
+        width: min(46vmin, 380px);
+      }
+    }
+
+    .pig.is-spending {
+      animation: wiggle 0.5s ease 0.1s;
+    }
+
+    /* The coin sits in the slot, and jumps out when money is spent. */
+    .pig.is-spending .coin {
+      animation: coin-out 0.9s ease;
+    }
+
+    @keyframes coin-out {
+      55% {
+        transform: translateY(-64px);
+        opacity: 1;
+      }
+      75% {
+        transform: translateY(-70px);
+        opacity: 0;
+      }
+      76% {
+        transform: translateY(0);
+        opacity: 0;
+      }
+    }
+
+    /* Entering a purchase: how much, then what for. */
+    .entry {
+      justify-content: space-evenly;
+    }
+
+    @media (orientation: landscape) {
+      .entry {
+        flex-direction: row;
+      }
+    }
+
+    .entry-card {
+      flex: 0 1 560px;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      padding: 20px 28px;
+    }
+
+    @media (orientation: portrait) {
+      .entry-card {
+        flex: none;
+        width: 100%;
+        max-width: 560px;
+      }
+    }
+
+    .question {
+      font-size: clamp(28px, 5vmin, 44px);
+      font-weight: 900;
+      line-height: 1.1;
+    }
+
+    .price {
+      display: flex;
+      align-items: center;
+      gap: 0.12em;
+      font-size: clamp(48px, 10vmin, 92px);
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .price .keypad-display {
+      min-width: 3em;
+    }
+
+    .entry-card .message {
+      min-height: 2.5em; /* two lines, so the card doesn't jump */
+      display: flex;
+      align-items: center;
+      font-size: clamp(20px, 3vmin, 26px);
+    }
+
+    .row {
+      width: 100%;
+      display: flex;
+      gap: 12px;
+    }
+
+    .row .btn {
+      flex: 1;
+    }
+
+    .screen .btn,
+    .row .btn {
+      white-space: nowrap;
+    }
+
+    .row .btn-white {
+      flex: none;
+    }
+
+    .card .btn-white {
+      box-shadow: inset 0 0 0 3px #d6ddf5; /* an outline, being white on white */
+    }
+
+    /* Phones: the number pad gets the room under the card, whatever that is
+       with the browser's bars showing. */
+    @media (orientation: portrait) and (max-width: 560px) {
+      .screen {
+        gap: 14px;
+      }
+
+      .money-card {
+        padding: 14px 20px;
+      }
+
+      .money-label {
+        font-size: 20px;
+      }
+
+      #money-button {
+        font-size: 34px;
+      }
+
+      .what-for .btn {
+        padding: 0 0.7em;
+        font-size: 24px;
+      }
+
+      .entry-card,
+      .what-for .entry-card {
+        gap: 8px 12px;
+        padding: 14px 16px;
+      }
+
+      #keypad {
+        flex: 0 1 calc(var(--key) * 4 + 36px);
+        min-height: 0;
+        width: 100%;
+        max-width: 330px;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-rows: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+      }
+    }
+
+    @media (orientation: portrait) and (max-height: 620px) {
+      #how-much .question {
+        display: none;
+      }
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+    }
+
+    .is-nudged {
+      animation: wiggle 0.45s ease;
+    }
+
+    /* At the top, and short, so the iPad's keyboard and the bar above it don't
+       cover the buttons. */
+    .what-for {
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+
+    .what-for .entry-card {
+      flex: none;
+      width: 100%;
+      max-width: 760px;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-areas: "question question" "field field" "note note" "back save";
+      justify-items: center;
+      align-items: center;
+      gap: 10px 12px;
+      padding: 16px 24px 20px;
+    }
+
+    .ask-line {
+      display: contents;
+    }
+
+    .what-for .question { grid-area: question; }
+    .what-for .field { grid-area: field; }
+    .what-for .message { grid-area: note; }
+    #back-button { grid-area: back; }
+
+    #save-button {
+      grid-area: save;
+      width: 100%;
+    }
+
+    @media (orientation: landscape) {
+      .what-for .entry-card {
+        max-width: 940px;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-areas: "ask ask ask" "back field save";
+        padding-top: 14px;
+      }
+
+      .ask-line {
+        grid-area: ask;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+      }
+
+      .what-for .question {
+        flex: none;
+      }
+
+      .what-for .message {
+        justify-content: flex-end;
+        text-align: right;
+      }
+    }
+
+    /* The keyboard leaves little room in landscape, so the top bar makes way. */
+    @media (orientation: landscape) and (pointer: coarse) {
+      .is-typing .topbar {
+        display: none;
+      }
+    }
+
+    .field {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      min-height: var(--tap);
+      margin: 0;
+      padding: 0 20px;
+      border: 4px solid #d6ddf5;
+      border-radius: 20px;
+      background: var(--white);
+      color: var(--ink);
+      font: inherit;
+      font-size: 28px;
+      font-weight: 700;
+      -webkit-user-select: text; /* base.css turns selecting off, which would also block typing */
+      user-select: text;
+      -webkit-touch-callout: default; /* long-press to paste */
+    }
+
+    .field:focus {
+      outline: none;
+      border-color: var(--blue);
+    }
+
+    .field::placeholder {
+      color: rgba(29, 43, 83, 0.35);
+    }
+
+    /* The settings panel, for a grown-up. The only part that scrolls. */
+    .settings {
+      flex: 1;
+      min-height: 0;
+      margin-top: 12px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      font-size: 20px;
+      font-weight: 500;
+    }
+
+    .settings form {
+      max-width: 760px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .settings h2 {
+      font-size: 32px;
+      font-weight: 900;
+    }
+
+    .settings label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-weight: 800;
+    }
+
+    .settings .field {
+      font-size: 18px;
+      font-weight: 500;
+    }
+
+    .settings .btn {
+      font-size: 24px;
+    }
+
+    .settings summary {
+      min-height: var(--tap);
+      display: flex;
+      align-items: center;
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--violet);
+      cursor: pointer;
+    }
+
+    .settings summary::before {
+      content: "▸";
+      width: 0.9em;
+      font-size: 1.4em;
+      line-height: 1;
+    }
+
+    .settings details[open] > summary::before {
+      content: "▾";
+    }
+
+    .settings summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .settings ol {
+      margin: 0;
+      padding-left: 1.4em;
+    }
+
+    .settings li {
+      margin-bottom: 12px;
+    }
+
+    .settings a {
+      color: var(--violet);
+      font-weight: 800;
+    }
+
+    .settings .script-text {
+      height: 130px;
+      margin: 8px 0;
+      padding: 10px 14px;
+      font: 16px/1.4 ui-monospace, Menlo, monospace; /* any smaller, and iOS zooms in when it's tapped */
+      resize: vertical;
+    }
+
+    .settings .forget {
+      align-self: flex-start;
+      background: transparent;
+      color: var(--oops);
+      box-shadow: none;
+      padding: 0;
+      font-size: 20px;
+    }
+  </style>
+</head>
+<body ontouchstart="">
+  <div class="page fit">
+    <header class="topbar">
+      <a class="btn btn-icon" href="../" aria-label="Home">🏠</a>
+      <h1 class="bank-name">Zoe's Bank</h1>
+      <button type="button" class="btn btn-icon" id="settings-button" aria-label="Settings">⚙️</button>
+    </header>
+
+    <main class="screen" id="money">
+      <div class="card money-card">
+        <svg class="pig" id="pig" viewBox="0 0 260 214" aria-hidden="true">
+          <g class="coin">
+            <circle cx="124" cy="46" r="27" fill="#f59f00"/>
+            <circle cx="124" cy="46" r="22" fill="#ffd43b" stroke="#fab005" stroke-width="2"/>
+            <text x="124" y="57" text-anchor="middle" font-size="31" font-weight="900" fill="#e67700">$</text>
+          </g>
+          <path d="M42 112c-16 2-26-9-20-19s20-4 15 5-19 5-22-4" fill="none" stroke="#f06595"
+            stroke-width="6" stroke-linecap="round"/>
+          <rect x="82" y="160" width="28" height="42" rx="12" fill="#e64980"/>
+          <rect x="164" y="160" width="28" height="42" rx="12" fill="#e64980"/>
+          <path d="M166 66c0-26 14-40 34-40 4 20-4 40-22 52z" fill="#f06595"/>
+          <ellipse cx="128" cy="120" rx="92" ry="66" fill="#ff8fab"/>
+          <ellipse cx="110" cy="92" rx="52" ry="22" fill="#ffb3c6" opacity="0.7"/>
+          <rect x="96" y="60" width="56" height="9" rx="4.5" fill="#a61e4d"/>
+          <path d="M150 74c2-26 18-38 40-36 0 22-10 38-26 46z" fill="#ff8fab" stroke="#f06595"
+            stroke-width="4" stroke-linejoin="round"/>
+          <rect x="58" y="166" width="30" height="42" rx="12" fill="#f06595"/>
+          <rect x="140" y="166" width="30" height="42" rx="12" fill="#f06595"/>
+          <ellipse cx="216" cy="120" rx="24" ry="20" fill="#ffc2d1"/>
+          <ellipse cx="209" cy="119" rx="3.6" ry="6" fill="#c2255c"/>
+          <ellipse cx="223" cy="119" rx="3.6" ry="6" fill="#c2255c"/>
+          <circle cx="186" cy="98" r="7.5" fill="#1d2b53"/>
+          <circle cx="188.5" cy="95.5" r="2.4" fill="#ffffff"/>
+          <circle cx="172" cy="126" r="11" fill="#ff5d8f" opacity="0.45"/>
+          <path d="M184 142c8 8 18 8 25 3" fill="none" stroke="#c2255c" stroke-width="4.5"
+            stroke-linecap="round"/>
+        </svg>
+        <div class="money-text">
+          <p class="money-title" id="title"></p>
+          <p class="money-amount" id="balance"></p>
+          <p class="money-label" id="label"></p>
+          <p class="message" id="news" role="status"></p>
+        </div>
+      </div>
+      <button type="button" class="btn btn-big" id="money-button"></button>
+    </main>
+
+    <section class="screen entry" id="how-much" hidden>
+      <div class="card entry-card">
+        <h2 class="question">How much?</h2>
+        <div class="price"><span>$</span><span id="price"></span></div>
+        <p class="message" id="price-note"></p>
+        <div class="row">
+          <button type="button" class="btn btn-white" id="cancel-button">Back</button>
+          <button type="button" class="btn btn-green" id="next-button">Next</button>
+        </div>
+      </div>
+      <div id="keypad"></div>
+    </section>
+
+    <form class="screen entry what-for" id="what-for" hidden>
+      <div class="card entry-card">
+        <div class="ask-line">
+          <label class="question" for="reason">What is it for?</label>
+          <p class="message" id="reason-note" role="status"></p>
+        </div>
+        <input class="field" id="reason" type="text" maxlength="60" autocomplete="off"
+          autocapitalize="sentences" enterkeyhint="done">
+        <button type="button" class="btn btn-white" id="back-button">Back</button>
+        <button type="submit" class="btn btn-green" id="save-button"></button>
+      </div>
+    </form>
+
+    <section class="settings" id="settings" hidden>
+      <form class="card" id="settings-form" novalidate>
+        <h2>Settings</h2>
+        <p>For a grown-up. This bank shows the spending money in a Google Sheet and adds purchases
+          to it. Both links stay on this device. Devices with the same sheet link share a bank.</p>
+        <label>Sheet link
+          <input class="field" id="sheet-link" type="url" autocomplete="off" autocapitalize="off"
+            autocorrect="off" spellcheck="false" placeholder="https://docs.google.com/spreadsheets/…">
+        </label>
+        <label>Script link
+          <input class="field" id="script-link" type="url" autocomplete="off" autocapitalize="off"
+            autocorrect="off" spellcheck="false" placeholder="https://script.google.com/macros/…/exec">
+        </label>
+        <p class="message" id="settings-note" role="status"></p>
+        <div class="row">
+          <button type="button" class="btn btn-white" id="settings-back">Back</button>
+          <button type="submit" class="btn btn-green" id="connect-button">Connect</button>
+        </div>
+        <details id="steps">
+          <summary>How to get a script link</summary>
+          <ol>
+            <li>On a computer, copy this script. Google needs it because a sheet's link alone doesn't
+              let an app write to the sheet.
+              <textarea class="field script-text" id="script-text" readonly aria-label="The script"></textarea>
+              <button type="button" class="btn btn-white" id="copy-button" disabled>Copy the script</button></li>
+            <li>Open <a href="https://script.google.com/home" target="_blank"
+              rel="noopener noreferrer">script.google.com</a> with a Google account that can edit the
+              sheet, and choose <b>New project</b>.</li>
+            <li>Paste the script over everything in the editor, and save it.</li>
+            <li>Choose <b>Deploy</b>, then <b>New deployment</b>. Next to “Select type”, tap the gear
+              and choose <b>Web app</b>.</li>
+            <li>Set “Execute as” to <b>Me</b> and “Who has access” to <b>Anyone</b> (not “Anyone with
+              Google account”). Then choose <b>Deploy</b>.</li>
+            <li>Choose <b>Authorize access</b> and your account. Google may warn that it hasn't
+              verified the app. That's because it's your own. Choose <b>Advanced</b>, then
+              <b>Go to … (unsafe)</b>, and allow it to edit your sheets.</li>
+            <li>Copy the <b>Web app</b> link, which ends in <b>/exec</b>. That's the script link.</li>
+          </ol>
+          <p>One script works for every kid. For another kid, make a copy of the sheet, clear its
+            yellow cells, and use the copy's link with the same script link. The sheet itself can stay
+            private, because the script opens it as you.</p>
+        </details>
+        <button type="button" class="btn forget" id="forget-button">Forget this bank</button>
+      </form>
+    </section>
+  </div>
+
+  <script type="module" src="game.js?v=0.10.0"></script>
+</body>
+</html>

@@ -3,11 +3,11 @@
 // Multiplies (../01-times-table/), with the same rules; see SPEC.md. Play
 // never ends; the Home button is the way out.
 
-import { createKeypad } from '../shared/keypad.js?v=0.9.0';
-import * as sound from '../shared/sound.js?v=0.9.0';
-import * as storage from '../shared/storage.js?v=0.9.0';
-import * as coins from '../shared/coins.js?v=0.9.0';
-import { stars, zip, coins as floatCoins } from '../shared/celebrate.js?v=0.9.0';
+import { createKeypad } from '../shared/keypad.js?v=0.10.0';
+import * as sound from '../shared/sound.js?v=0.10.0';
+import * as storage from '../shared/storage.js?v=0.10.0';
+import * as coins from '../shared/coins.js?v=0.10.0';
+import { stars, zip, coins as floatCoins } from '../shared/celebrate.js?v=0.10.0';
 
 const GAME_ID = '04-division'; // the folder name; also the save key
 const SIZES = [10, 15]; // normal and advanced grids

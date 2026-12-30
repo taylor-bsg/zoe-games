@@ -2,12 +2,15 @@
 // iPad's own keyboard covers much of the screen. It also takes digits,
 // Backspace, and Enter from a physical keyboard, for testing on a laptop.
 //
-//   import { createKeypad } from '../shared/keypad.js?v=0.9.0';
+//   import { createKeypad } from '../shared/keypad.js?v=0.10.0';
 //   const pad = createKeypad(document.getElementById('keypad'), {
 //     display: document.getElementById('answer'), // optional, see below
 //     maxLength: 2,                               // digits allowed, default 3
 //     digitsOnly: true,    // optional: no backspace or check key, for games
 //                          // that check the answer in onChange as it's typed
+//     decimal: true,       // optional, for money: a "." key instead of the check
+//                          // key, and up to two digits after the "."; maxLength
+//                          // counts the digits before it
 //     onSubmit(value) {},  // check key; value is a non-empty string of digits
 //     onChange(value) {},  // optional, after every edit
 //   });
@@ -23,6 +26,7 @@
 // or disabled. Styles are in base.css under "Keypad".
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'back', '0', 'enter'];
+const DECIMAL_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'back'];
 
 const ICONS = {
   back:
@@ -36,7 +40,7 @@ const ICONS = {
     '<path d="M4.5 12.5l5 5L19.5 6.5"/></svg>',
 };
 
-const LABELS = { back: 'Delete', enter: 'Check' };
+const LABELS = { back: 'Delete', enter: 'Check', '.': 'Point' };
 
 export function createKeypad(container, options) {
   const opts = options || {};
@@ -51,7 +55,7 @@ export function createKeypad(container, options) {
   display.classList.add('keypad-display');
   if (!opts.display) container.appendChild(display);
 
-  KEYS.forEach(function (key) {
+  (opts.decimal ? DECIMAL_KEYS : KEYS).forEach(function (key) {
     if (opts.digitsOnly && ICONS[key]) {
       container.appendChild(document.createElement('span')); // keeps 0 centered
       return;
@@ -60,9 +64,9 @@ export function createKeypad(container, options) {
     button.type = 'button';
     button.className = 'keypad-key';
     button.setAttribute('data-key', key);
+    if (LABELS[key]) button.setAttribute('aria-label', LABELS[key]);
     if (ICONS[key]) {
       button.classList.add('keypad-' + key);
-      button.setAttribute('aria-label', LABELS[key]);
       button.innerHTML = ICONS[key];
     } else {
       button.textContent = key;
@@ -81,7 +85,10 @@ export function createKeypad(container, options) {
       return;
     }
     const before = value;
+    const point = value.indexOf('.');
     if (key === 'back') value = value.slice(0, -1);
+    else if (key === '.') value = point < 0 ? (value || '0') + '.' : value;
+    else if (point >= 0) value = value.length - point <= 2 ? value + key : value;
     else if (value === '0') value = key; // no leading zeros
     else if (value.length < maxLength) value += key;
     if (value === before) return;
@@ -113,6 +120,7 @@ export function createKeypad(container, options) {
     if (/^[0-9]$/.test(event.key)) key = event.key;
     else if (event.key === 'Backspace' || event.key === 'Delete') key = 'back';
     else if (event.key === 'Enter') key = 'enter';
+    else if (event.key === '.') key = '.';
     // getClientRects() is empty when the keypad or a parent is display: none.
     if (!key || !buttons[key] || !enabled || !container.getClientRects().length) return;
     event.preventDefault();

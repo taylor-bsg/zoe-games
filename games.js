@@ -11,4 +11,5 @@ export const games = [
   { id: '02-spelling', title: 'Zoe Spells', emoji: '🪄', description: 'Zap the right spelling!' },
   { id: '03-writing', title: 'Zoe Writes', emoji: '✏️', description: 'Write the missing word!' },
   { id: '04-division', title: 'Zoe Divides', emoji: '➗', description: 'Divide fast!' },
+  { id: '05-bank', title: "Zoe's Bank", emoji: '🏦', description: 'See and spend your money!' },
 ];

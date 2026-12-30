@@ -15,6 +15,13 @@ https://taylor-bsg.github.io/zoe-games/.
   synthesized, except a few short recordings the user asked for, in
   `shared/sounds/` (AAC `.m4a`, mono). A recording must be free to use (CC0
   or public domain), with its source in `sound.js` next to where it plays.
+  The one exception is Zoe's Bank (`05-bank`), which talks to the Google
+  script whose link a grown-up enters in its settings.
+- **No bank links in the repo:** never commit a sheet's link or id, or a
+  script's link, not even in a spec, a test, or a commit message. They work
+  like passwords. They're entered on each device and saved only there. Before
+  committing, this must print nothing:
+  `git grep -nE '(spreadsheets|file)/d/[A-Za-z0-9_-]{20}|/macros/s/[A-Za-z0-9_-]{20}'`
 - **Hosting:** GitHub Pages serves the root of `main` at
   https://taylor-bsg.github.io/zoe-games/. The site lives under `/zoe-games/`,
   so every URL is relative (`../shared/base.css`, `01-times-table/`), never
@@ -140,7 +147,9 @@ Start from a copy of `template/`. The pattern:
 - The Start button's click handler calls `sound.unlock()`. iOS plays nothing
   until a tap does this, and `pointerdown` doesn't count.
 - Answers come from `createKeypad`, never an `<input>`: the iPad keyboard
-  covers too much of the screen.
+  covers too much of the screen. For free text, as in Zoe's Bank, keep the box
+  and its button at the top, clear of the keyboard and the bar above it, and
+  give the box 16px text or bigger, or iOS zooms in.
 - Right answer: `is-correct` on the answer, `sound.correct()`, `stars(el)`.
   Wrong answer: `is-wrong`, `sound.wrong()`, a kind message, then a retry.
   End of a round: `sound.celebrate()` and `confetti()`.
@@ -161,11 +170,12 @@ Each file's header comment documents its API. In brief:
   or tap highlight; `overscroll-behavior: none`. Nothing depends on hover.
   Text on the colored background is white; light surfaces use `--ink`.
 - **keypad.js:** `createKeypad(container, { display, maxLength, digitsOnly,
-  onSubmit, onChange })` returns `{ value, clear(), setEnabled(on), display }`.
+  decimal, onSubmit, onChange })` returns `{ value, clear(), setEnabled(on), display }`.
   Digits 0-9, backspace, a check key that submits, and an answer display;
   keys at least 72px; acts on `pointerdown`; also takes digits, Backspace,
   and Enter from a physical keyboard. `digitsOnly` drops backspace and the
   check key, for games that check answers in `onChange` as they're typed.
+  `decimal` swaps the check key for a ".", for money.
 - **sound.js:** `unlock()`, `correct()`, `wrong()`, `celebrate()` (a
   fanfare), `cheer()` (crowd, claps, and "woo!"s), `trumpet()` (a royal
   fanfare), `zap()` (lightning: a sharp crack and a short, rattling boom), `bounce()`
